@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# stranger.sh TAG - a release of this repository, checked from an empty
-# directory by someone who has nothing of it: no clone, no token, no login.
+# stranger.sh TAG [NAMES] - a release of this repository, checked from an
+# empty directory by someone who has nothing of it: no clone, no token, no
+# login.
 #
 # The release is read from GitHub's public API and addresses with curl, and
 # nothing here calls gh. Run it with an empty environment and an empty home,
@@ -30,10 +31,19 @@
 # provenance. What is compared is each tool's last line, in the words of the
 # versions tools.lock pins.
 #
+# NAMES is a file with the names of the release's files, one a line, for a
+# caller that has read them itself: the release's own workflow does, since
+# GitHub limits what a runner's shared address may ask its API without a
+# token. Each file is then fetched from the release's public address, the
+# API is not asked at all, and the gate is run without --live: asking GitHub
+# now for the run's record is the caller's to do, with its own token. A name
+# is only where to look. Every file is held to its signature either way.
+#
 # Exits 1 when anything is not as expected, when the release holds no pack,
 # or when a token is in the environment.
 set -uo pipefail
-TAG="${1:?stranger.sh TAG}"
+TAG="${1:?stranger.sh TAG [NAMES]}"
+NAMES="${2:-}"
 R="${GITHUB_REPOSITORY:-heyvaldemar/cloud-evidence-pack}"
 ISS=https://token.actions.githubusercontent.com
 FLAGSHIP=https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/.github/workflows/cloud-results.yml@refs/heads/main
@@ -41,6 +51,10 @@ if [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]; then echo "a token is in the environ
 for tool in cosign slsa-verifier python3 curl tar; do
   command -v "$tool" >/dev/null || { echo "$tool is not on PATH"; exit 1; }
 done
+given=""
+if [ -n "$NAMES" ]; then
+  given="$(grep -vE '^[[:space:]]*$' "$NAMES")" || { echo "cannot read the names in $NAMES"; exit 1; }
+fi
 S="$(mktemp -d)"; cd "$S" || exit 1
 fail=0
 
@@ -61,8 +75,13 @@ expect() {
 }
 
 echo "no token in the environment; home is $HOME"
-assets="$(curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$R/releases/tags/$TAG" \
-  | python3 -c 'import json, sys; print("\n".join(a["browser_download_url"] for a in json.load(sys.stdin)["assets"]))')"
+if [ -n "$given" ]; then
+  assets="$(while read -r name; do printf 'https://github.com/%s/releases/download/%s/%s\n' "$R" "$TAG" "$name"; done <<<"$given")"
+  echo "the names of the release's files were given; GitHub's API is not asked"
+else
+  assets="$(curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$R/releases/tags/$TAG" \
+    | python3 -c 'import json, sys; print("\n".join(a["browser_download_url"] for a in json.load(sys.stdin)["assets"]))')"
+fi
 [ -n "$assets" ] || { echo "cannot read the release $TAG, or it has no assets"; exit 1; }
 while read -r url; do curl -fsSL -O "$url" || { echo "cannot download $url"; exit 1; }; done <<<"$assets"
 echo "release $TAG: $(find . -maxdepth 1 -type f | wc -l | tr -d ' ') assets, in $S"
@@ -101,10 +120,12 @@ for pack in "${packs[@]}"; do
   out="$(bash scripts/validate.sh unpacked/evidence 2>&1 | tail -n 1)"
   if [[ "$out" == *"3 documents valid"* ]]; then echo "ok    $name trestle: ${out:0:100}"; else echo "WRONG $name trestle: ${out:0:160}"; fail=1; fi
   # 1.0.0 verified the flagship's signature only when asked with --signed; from 1.0.1 the gate does it with no flag.
-  if [ "$TAG" = v1.0.0 ]; then flags=(--signed --live); else flags=(--live); fi
-  out="$(python3 scripts/gate.py unpacked/evidence "${flags[@]}" 2>&1 | tail -n 1)"
-  if [[ "$out" == *"controls satisfied"*"signature on the record verifies"*"record and digest agree"* ]]; then
-    echo "ok    $name gate (${flags[*]}): ${out:0:170}"
+  if [ "$TAG" = v1.0.0 ]; then flags=(--signed); else flags=(); fi
+  # With the names given, GitHub is not asked: the caller has, and this run is to need no token and no API.
+  if [ -n "$given" ]; then asks=""; else flags+=(--live); asks="record and digest agree"; fi
+  out="$(python3 scripts/gate.py unpacked/evidence ${flags[@]+"${flags[@]}"} 2>&1 | tail -n 1)"
+  if [[ "$out" == *"controls satisfied"*"signature on the record verifies"*"$asks"* ]]; then
+    echo "ok    $name gate (${flags[*]:-no flag}): ${out:0:170}"
   else
     echo "WRONG $name gate: ${out:0:200}"; fail=1
   fi

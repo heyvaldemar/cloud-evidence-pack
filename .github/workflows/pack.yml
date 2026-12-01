@@ -20,7 +20,9 @@ name: Pack
 #             to the branch `packs`, which only grows
 # provenance  on a release: SLSA provenance for the packs
 # attach      on a release: attached, downloaded again and verified as a
-#             stranger would, each shown a copy with one byte appended
+#             stranger would, each shown a copy with one byte appended; then
+#             the whole release once more with an empty environment and no
+#             token (scripts/stranger.sh)
 #
 # No cloud account and no stored secret. A run is read from the flagship's
 # public branch cloud-results with no token; this workflow's own token goes
@@ -259,7 +261,8 @@ jobs:
     if: github.event_name == 'release'
     needs: [packs, provenance]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The last step can wait ten minutes for release-assets.yml.
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -329,3 +332,35 @@ jobs:
             bash scripts/validate.sh unpacked/evidence
             python3 scripts/gate.py unpacked/evidence --live
           done
+
+      # The same release once more, with nothing of this job in reach: an
+      # empty environment, an empty home and no token. The source archive is
+      # attached by release-assets.yml, in a run of its own, so this waits
+      # for its three files and fails if they do not come. The names of the
+      # release's files are read here with the job's token, because GitHub
+      # limits what a runner's shared address may ask its API without one;
+      # scripts/stranger.sh then fetches every file from the release's
+      # public address, asks the API nothing, and holds each file to its
+      # signature. The step above has asked GitHub for each run's record.
+      - name: The whole release, as a stranger with no token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          cd src
+          name="${GITHUB_REPOSITORY#*/}-$TAG"
+          here=no
+          for try in $(seq 1 30); do
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/names"
+            if grep -qxF "$name.tar.gz" "$RUNNER_TEMP/names" && grep -qxF "$name.tar.gz.sigstore.json" "$RUNNER_TEMP/names" \
+               && grep -qxF "$name.intoto.jsonl" "$RUNNER_TEMP/names"; then here=yes; break; fi
+            echo "the source archive, its signature or its provenance is not on the release yet (try $try of 30)"
+            sleep 20
+          done
+          if [ "$here" != yes ]; then
+            echo "::error::release-assets.yml has not attached $name.tar.gz, its signature and its provenance: the release cannot be checked whole"
+            exit 1
+          fi
+          env -i HOME="$(mktemp -d)" PATH="$PWD/.venv/bin:$PATH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            bash scripts/stranger.sh "$TAG" "$RUNNER_TEMP/names"
