@@ -36,6 +36,16 @@ The scheduled Google Cloud run of 2026-11-13, [43414580093](https://github.com/h
 
 The second cloud brought out one thing the rule already said and no test had asked: a cloud's first run is its own. AWS had the lines a day before Google Cloud did. A Google Cloud run started between the two is too early for Google Cloud, whatever AWS carried by then, and a mutation that takes the earliest first run of any cloud for every cloud's is now caught by a test.
 
+## Azure, from its first run with the agent
+
+Azure's scheduled runs made the boundary alone for their first two weeks: 21 lines, two controls. The run of 2026-11-17, 44082616399, was the first with the agent, the models, the admission policies and Vault in it, and it carries what an AWS or a Google Cloud run carries: 106 lines, none failed. The run of 2026-11-24 carried them again. On 2026-12-01 the mapping named Azure on the other six controls, with 44082616399 as their first run there.
+
+Two things were new. Four of the six, AC-4, SI-7, SR-4 and SR-11, had no `since` at all: on AWS and Google Cloud every run read here has carried their lines. They now name a first run for Azure alone, and on a cloud a control names none for, every run is asked as before. And a run can be too early for most of what its cloud is asked: a pack of an Azure run from before 2026-11-17 has two findings and names six controls it was not asked for, in one sentence, since all six share the run.
+
+For AC-6 and IA-9 the flagship's ADR 24 names AWS and Google Cloud. On Azure the ground is the step of its `aks.yml` that runs `tests/e2e/vault.sh`, and its [ADR 23](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/blob/91a08fb17ea803bfaefa05be5471a0e300c1d75f/docs/decisions/0023-the-boundary-on-aks.md), read at the run's commit and not at `main`. The lines are the run's own either way: the mapping asks for them, and a run without them leaves the two not satisfied.
+
+Every control is now mapped on every cloud, so the rule that a control is judged only where it is mapped has nothing left to refuse in the real mapping. Its test tries it on a copy with one control taken off Azure.
+
 ## Alternatives
 
 - **Ask every AWS run for the two.** The run of 2026-10-22 would be a failure of something the flagship did not do yet. A leg that is missing is reported as missing ([decision 4](0004-a-leg-that-is-missing-is-reported-as-missing.md)), and a control a run is too early for is the same kind of thing.

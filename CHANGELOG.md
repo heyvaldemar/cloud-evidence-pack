@@ -4,10 +4,22 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
 ### Added
 
+- The six controls below the boundary, on Azure: AC-4, SI-7, SR-4, SR-11, AC-6 and IA-9. Azure's scheduled runs made the boundary alone until run 44082616399 of 2026-11-17, the first with the agent, the models, the admission policies and Vault in it: 106 lines, none failed. The mapping names Azure on the six and on their checks, with that run as their `since` for Azure, and names 61 of its 106 lines. In its pack all eight controls are satisfied. For AC-6 and IA-9 the ground on Azure is the Vault step of the flagship's `aks.yml` and its ADR 23, at the run's commit; its ADR 24 names AWS and Google Cloud.
+- That run as a seventh committed copy (`tests/fixtures/runs/aks-44082616399`), fetched from the flagship's signed branch with the eight planted pods at its commit, and every plant of the controls it is asked for run on it.
 - `scripts/stranger.sh TAG`: a whole release checked from an empty directory, with no token and nothing of a clone but the script and the pinned tools. Every pack and the source archive are verified for their exact identities, a pack with one byte appended is refused, the gate is run from the release's own source archive, and a pack whose record has one space added is refused. It refuses to run with a token in the environment.
+- The last job of a release's run now does that on the release it has made: it waits for the source archive that `release-assets.yml` attaches, reads the names of the release's files, and runs `scripts/stranger.sh` with an empty environment, an empty home and no token. Given the names, the script fetches each file from the release's public address and asks GitHub's API nothing.
 - `AGENTS.md` says how a run and a cloud for a control are added, where a number may come from, how a release is cut and in what order the work is done.
+- Four static plants for Azure's first run: no copy of it here, a run that never carried the lines named in its place, and a control Azure gained with no first run named there.
+
+### Changed
+
+- The mapping is 1.3.0. A pack of an Azure run from before 2026-11-17 keeps its two findings and gains the note that six controls were not asked of it.
+- The test of the rule that a control is judged only where it is mapped tries it on a copy of the mapping with one control taken off Azure, now that every control is mapped on every cloud. Nine static plants moved to the mapping's new text.
+- The README points at kubernetes-oscal-evidence for the API server's own verdict too, which its v1.3.0 added beside Kyverno's.
 
 ## [1.2.0] - 2026-11-13
 

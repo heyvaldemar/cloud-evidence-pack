@@ -24,7 +24,7 @@ A new or changed rule in the builder, the gate or the index ships with a test th
 
 ## A new run, and a cloud added to a control
 
-Every plant is run on a run before a pack of it is kept or released: `python3 scripts/plant.py all DIR` lists them, and `tests/e2e/plants.sh` must catch each. The gate passing is not that. The pack of AWS run 43199517532 passed the gate, and three plants were missed on it ([decision 5](docs/decisions/0005-a-line-written-twice-is-two-lines.md)).
+Before the mapping asks a cloud's runs for more, the run that first carries the lines is committed and every plant is run on it: `python3 scripts/plant.py all DIR` lists them, and `tests/e2e/plants.sh` must catch each. The gate passing is not that. The pack of AWS run 43199517532 passed the gate, and three plants were missed on it ([decision 5](docs/decisions/0005-a-line-written-twice-is-two-lines.md)). After that the daily run keeps a pack of each new scheduled run on the gate's word, by the mapping those plants were run against.
 
 A control with `since` is asked of a cloud's runs from the run it names for that cloud, and of none before ([decision 6](docs/decisions/0006-a-control-is-asked-from-the-first-run-that-carried-it.md)). A cloud's first run is its own, never the earliest of any cloud. Adding a cloud to such a control is one change:
 
@@ -39,7 +39,7 @@ Every count in the README, the changelog and a release's notes is copied from th
 
 ## Releases
 
-A tag is never moved and a release is never rebuilt. A mistake is a new patch release. The tag goes on a commit of `main` whose `Pack` run passed. On the tag, `pack.yml` builds the packs, signs them, gives them provenance, attaches them and verifies them again, and `release-assets.yml` signs the source archive. When both have passed, `scripts/stranger.sh TAG` is run with an empty environment and an empty home, and the release is spoken of only after it ends with every check as expected. A pack kept on the branch `packs` is never rebuilt: each names the mapping that built it.
+A tag is never moved and a release is never rebuilt. A mistake is a new patch release. The tag goes on a commit of `main` whose `Pack` run passed. On the tag, `pack.yml` builds the packs, signs them, gives them provenance, attaches them and verifies them again, and `release-assets.yml` signs the source archive. When both have passed, `scripts/stranger.sh TAG` is run with an empty environment and an empty home, and the release is spoken of only after it ends with every check as expected. The last job of `pack.yml` on the tag runs the same script on the release it has made, given the names of the release's files, and a release whose run is red there is not announced. A pack kept on the branch `packs` is never rebuilt: each names the mapping that built it.
 
 ## Order of work
 
