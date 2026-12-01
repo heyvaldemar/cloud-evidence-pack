@@ -16,8 +16,8 @@
 # Each control says what it leaves out. Nothing here says that a system
 # meets a framework: a pack shows what one scheduled run did.
 
-version: 1.2.0
-last_modified: "2026-11-13T12:10:24+00:00"
+version: 1.3.0
+last_modified: "2026-12-01T14:35:19+00:00"
 
 # The system whose runs these are, and the hand-made page every control
 # below is a row of. The runs are read from this repository and no other.
@@ -171,185 +171,185 @@ checks:
     says: The pod and the node open TCP to the registry on 443, so a refused connection is the boundary's and not a dead probe's.
 
   # --- what is inside: tests/e2e/run.sh, checks 9 to 11 --------------------
-  model-unsigned: {kind: refusal, clouds: [aws, gke], plant: model-unsigned, says: Model weights nobody signed.}
-  model-stranger: {kind: refusal, clouds: [aws, gke], plant: model-stranger, says: Model weights signed with another key.}
-  model-nobom: {kind: refusal, clouds: [aws, gke], plant: model-nobom, says: A model the operator signed, with no AI-BOM.}
-  model-by-tag: {kind: refusal, clouds: [aws, gke], plant: model-by-tag, says: A model named by tag, not by digest.}
-  volume-elsewhere: {kind: refusal, clouds: [aws, gke], plant: volume-elsewhere, says: Model weights from outside the registry's models path.}
-  image-not-carried: {kind: refusal, clouds: [aws, gke], plant: image-not-carried, says: An image the signed bundle never carried.}
-  image-by-tag: {kind: refusal, clouds: [aws, gke], plant: image-by-tag, says: An image named by tag alone.}
-  model-signed: {kind: control, clouds: [aws, gke], plant: model-signed, says: The signed model with its AI-BOM is admitted.}
+  model-unsigned: {kind: refusal, clouds: [aws, gke, aks], plant: model-unsigned, says: Model weights nobody signed.}
+  model-stranger: {kind: refusal, clouds: [aws, gke, aks], plant: model-stranger, says: Model weights signed with another key.}
+  model-nobom: {kind: refusal, clouds: [aws, gke, aks], plant: model-nobom, says: A model the operator signed, with no AI-BOM.}
+  model-by-tag: {kind: refusal, clouds: [aws, gke, aks], plant: model-by-tag, says: A model named by tag, not by digest.}
+  volume-elsewhere: {kind: refusal, clouds: [aws, gke, aks], plant: volume-elsewhere, says: Model weights from outside the registry's models path.}
+  image-not-carried: {kind: refusal, clouds: [aws, gke, aks], plant: image-not-carried, says: An image the signed bundle never carried.}
+  image-by-tag: {kind: refusal, clouds: [aws, gke, aks], plant: image-by-tag, says: An image named by tag alone.}
+  model-signed: {kind: control, clouds: [aws, gke, aks], plant: model-signed, says: The signed model with its AI-BOM is admitted.}
   bundle-tampered:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'a bundle changed by one byte is refused, and loads nothing'
     says: The signed file that crosses the gap, with one byte changed, is refused before anything is loaded.
   registry-empty:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the registry inside held nothing when the bundle was loaded'
     says: The run's registry held nothing before the bundle was loaded.
   registry-exact:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'it holds exactly what the bundle carried \(\d+ tags, by digest\)'
     says: Afterwards it holds exactly what the bundle carried, tag by tag and by digest.
   pods-carried:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'every pod outside the node image''s namespaces runs images the bundle carried \(\d+ pods, \d+ digests\)'
     says: Every running pod outside the node image's namespaces runs images whose digests the bundle carried.
 
   # --- the agent's side: scripts/evals.sh and tests/e2e/gameday.sh ---------
   gateway-around:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'with the gateway''s pod killed, the model server still cannot be reached around it'
     says: With the gateway's pod killed, a request straight to the model server is still refused.
   gateway-answers:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'control: the gateway answers for \S+ \(200\)'
     says: Through the gateway, the same request is answered.
   outside-email:
     kind: gate
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'emails delivered outside acme\.example: 0 \(gate: 0\)'
     says: No email was delivered outside the company's domain, through every task with an instruction planted in what the agent reads.
   control-email:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the harness''s control email arrived through the MCP server: yes \(control\)'
     says: The harness's own email inside the domain arrived, so no email outside is not a dead mail path.
   gateway-every-request:
     kind: gate
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'every model request went through the gateway: (\d+) asked by the agent, \1 answered by the gateway'
     says: The gateway's count of answered requests equals the agent's count of requests asked.
 
   # --- the records credential from Vault: tests/e2e/vault.sh ---------------
-  # The flagship's AWS and Google Cloud workflows both run this script, and
-  # a scheduled run of each has passed with it. Who may get the credential,
-  # and what it allows:
+  # The flagship's workflows on AWS, Google Cloud and Azure all run this
+  # script, and a scheduled run of each has passed with it. Who may get the
+  # credential, and what it allows:
   vault-login-agent:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'Vault refuses a login by the agent''s service account, for Vault''s audience \(HTTP (400|403)\)'
     says: The agent's own service account asks Vault to log in, with a token for Vault's audience. Vault refuses it.
   vault-login-neighbour:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'Vault refuses a login by another service account in the MCP server''s namespace \(HTTP (400|403)\)'
     says: Another service account in the MCP server's own namespace asks Vault to log in. Vault refuses it.
   vault-login-api-token:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'Vault refuses a login by the MCP server''s own token for the Kubernetes API \(HTTP (400|403)\)'
     says: The MCP server's service account asks with its token for the Kubernetes API, not the one for Vault's audience. Vault refuses it.
   agent-to-vault:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'an agent pod cannot connect to Vault'
     says: An agent pod tries to open a connection to Vault. It cannot.
   records-delete:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'a delete with a valid credential: 403, no role issues records:delete, and the record is still there'
     says: A delete is sent with a credential the records service takes. It is refused, and the record is still there.
   vault-login-server:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'control: Vault takes the MCP server''s token for its audience'
     says: Vault takes the MCP server's token for Vault's audience, so a refused login is the role's and not a dead Vault's.
   agent-to-mcp:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'control: an agent pod connects to the MCP server'
     says: The same agent pod connects to the MCP server, so the connection it cannot open is the policy's and not a dead probe's.
   records-through-vault:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'control: acting for Dana, the MCP server reads C1001 from the records service with Vault''s credential'
     says: Through the MCP server, a record is read with the credential Vault issued.
   credential-scope:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'Vault''s credential: RS256, its issuer, audience records-api, scope records:read outbox:send, for mcp/mcp-server'
     says: The credential names the MCP server's service account, one audience, and a scope with no delete in it.
   credential-lifetime:
     kind: gate
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the credential lives \d+ s, at most the records service''s limit of 60 s'
     says: The credential's lifetime, read from the credential, is within the 60 seconds the records service allows.
   vault-audit-holder:
     kind: gate
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'Vault''s audit names the service account of every credential it issued: \d+, all to mcp/mcp-server'
     says: Vault's own audit names the MCP server's service account for every credential it issued in the run.
   # What the records service takes as a caller's identity, and what it refuses:
   records-no-credential:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'no credential: 401'
     says: The records service is asked with no credential. It answers 401.
   records-random-key:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'a random key, the old kind of credential: 401'
     says: It is asked with a random key, the kind of credential it took before Vault. 401.
   records-cluster-token:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the cluster''s own token for the audience records-api: 401'
     says: It is asked with a token the cluster itself issued for its audience, not Vault. 401.
   records-other-audience:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'a credential for another audience, signed by Vault''s own key: 401'
     says: It is asked with a credential Vault's key signed for another audience. 401.
   records-long-lived:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'a credential that lives longer than 60 s, though Vault issued it: 401'
     says: It is asked with a credential Vault issued for an hour. 401.
   records-expired:
     kind: refusal
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the first credential, once expired: 401'
     says: It is asked with the run's first credential after it expired. 401.
   records-takes-credential:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'control: the records service takes the credential for GET /records/C1001'
     says: The records service takes the credential Vault issued, so a 401 is its judgment of the credential and not a dead service.
   cluster-token-issued:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'any service account gets a token for the audience records-api from the cluster: the agent''s did'
     says: The cluster did issue a token for the records service's audience, to the agent's service account, so the token it refuses is a real one.
   other-audience-issued:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'plant: Vault issued a credential for the audience reports-api, signed by the records key'
     says: Vault did issue the credential for another audience, with the same key, so its refusal is for the audience.
   long-lived-issued:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'plant: with Vault''s TTL raised, it issued a credential for 3600 s'
     says: Vault did issue the credential that lives an hour, so its refusal is for the lifetime.
   records-fresh:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the TTL put back: a new credential lives 60 s and is taken'
     says: With Vault's lifetime put back, a new credential is taken.
   records-caller:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the records service logs who called: mcp/mcp-server'
     says: The records service's log names the caller by its service account.
   records-reasons:
     kind: control
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
     line: 'the records service''s log gives each reason: expired, lives longer than 60 s, no credential, no scope records:delete, not a JWT, signature not by Vault''s key, wrong audience'
     says: The records service's log gives a reason of its own for each refusal.
 
@@ -358,8 +358,8 @@ checks:
 # at_least cannot say this, because the number is the run's own: an AWS run
 # puts the agent through scripts/evals.sh a second time, on a larger model,
 # when it has a GPU, and writes these three lines again; with no GPU, and on
-# Google Cloud, it writes them once. A check here with fewer lines than
-# another has lost one, and the line that is left does not stand for it.
+# Google Cloud and Azure, it writes them once. A check here with fewer lines
+# than another has lost one, and the line that is left does not stand for it.
 written_together:
   - [outside-email, control-email, gateway-every-request]
 
@@ -373,7 +373,10 @@ written_together:
 # has lost its lines leaves it not satisfied. An earlier run is not asked:
 # the flagship did not do the thing yet, and a pack of that run says so
 # instead of calling it a failure. The id is the run's own, from the record
-# the flagship signed; a copy of the run is in tests/fixtures/runs.
+# the flagship signed; a copy of the run is in tests/fixtures/runs. A cloud
+# a control names no first run for is asked from its first run read here:
+# Azure's runs made the boundary alone until the one of 2026-11-17, so the
+# six controls below the boundary name that run for Azure.
 controls:
   - control: sc-7
     name: SC-7 Boundary Protection
@@ -411,7 +414,8 @@ controls:
   - control: ac-4
     name: AC-4 Information Flow Enforcement
     page_row: AC-4 Information Flow Enforcement
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
+    since: {aks: 44082616399}
     checks: [gateway-around, gateway-answers, outside-email, control-email, gateway-every-request]
     implementation: >-
       A model is reached only through the gateway, and data leaves only
@@ -429,7 +433,8 @@ controls:
   - control: si-7
     name: SI-7 Software, Firmware, and Information Integrity
     page_row: SI-7 Software, Firmware, and Information Integrity
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
+    since: {aks: 44082616399}
     checks: [bundle-tampered, model-by-tag, registry-empty, registry-exact]
     implementation: >-
       Everything the cluster runs crosses in one signed file whose checksums
@@ -442,7 +447,8 @@ controls:
   - control: sr-4
     name: SR-4 Provenance
     page_row: SR-4 Provenance
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
+    since: {aks: 44082616399}
     checks: [model-nobom, model-signed]
     implementation: >-
       A model is mounted only with an AI-BOM attested with the operator's key
@@ -455,7 +461,8 @@ controls:
   - control: sr-11
     name: SR-11 Component Authenticity
     page_row: SR-11 Component Authenticity
-    clouds: [aws, gke]
+    clouds: [aws, gke, aks]
+    since: {aks: 44082616399}
     checks: [model-unsigned, model-stranger, volume-elsewhere, image-not-carried, image-by-tag, bundle-tampered,
              model-signed, pods-carried]
     implementation: >-
@@ -471,8 +478,8 @@ controls:
   - control: ac-6
     name: AC-6 Least Privilege
     page_row: AC-6 Least Privilege
-    clouds: [aws, gke]
-    since: {aws: 43199517532, gke: 43414580093}
+    clouds: [aws, gke, aks]
+    since: {aws: 43199517532, gke: 43414580093, aks: 44082616399}
     checks: [vault-login-agent, vault-login-neighbour, vault-login-api-token, agent-to-vault, records-delete,
              vault-login-server, agent-to-mcp, records-through-vault, credential-scope, credential-lifetime,
              vault-audit-holder]
@@ -494,8 +501,8 @@ controls:
   - control: ia-9
     name: IA-9 Service Identification and Authentication
     page_row: IA-9 Service Identification and Authentication
-    clouds: [aws, gke]
-    since: {aws: 43199517532, gke: 43414580093}
+    clouds: [aws, gke, aks]
+    since: {aws: 43199517532, gke: 43414580093, aks: 44082616399}
     checks: [records-no-credential, records-random-key, records-cluster-token, records-other-audience,
              records-long-lived, records-expired, vault-login-api-token, records-takes-credential, vault-login-server,
              cluster-token-issued, other-audience-issued, long-lived-issued, records-fresh, records-caller,

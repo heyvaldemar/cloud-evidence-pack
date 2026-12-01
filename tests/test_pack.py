@@ -47,8 +47,16 @@ EACH_TIME = ("outside-email", "control-email", "gateway-every-request")
 # asked for them. FIRST: cloud by cloud, the committed run from before and the first that carried the lines.
 VAULT = "gke-43414580093"
 LATER = ("ac-6", "ia-9")
-FIRST = {"aws": (AWS, TWICE), "gke": (GKE, VAULT)}
+# Azure's scheduled runs made the boundary alone until AGENT, the first with the agent, the models and Vault in it.
+# The run Azure had before (AKS) is too early for everything but the boundary: the four controls the other two
+# clouds are asked for in every run (GAINED), and the two later ones. BEFORE: cloud by cloud, the controls the
+# earlier run is not asked for, in the mapping's order.
+AGENT = "aks-44082616399"
+GAINED = ("ac-4", "si-7", "sr-4", "sr-11")
+FIRST = {"aws": (AWS, TWICE), "gke": (GKE, VAULT), "aks": (AKS, AGENT)}
+BEFORE = {"aws": LATER, "gke": LATER, "aks": GAINED + LATER}
 MAPPING = pack.load_mapping(os.path.join(ROOT, "mapping", "controls.yaml"))
+NAMES = {c["control"]: c["name"] for c in MAPPING["controls"]}
 
 
 class Case(unittest.TestCase):
@@ -260,7 +268,7 @@ class Results(Case):
         self.refused(self.archive({"e2e-results.json": body}), "no list of checks")
 
     def test_the_real_artifacts_are_read(self):
-        lines = {AWS: 56, GKE: 63, AKS: 21, TWICE: 121, VAULT: 99}
+        lines = {AWS: 56, GKE: 63, AKS: 21, TWICE: 121, VAULT: 99, AGENT: 106}
         for name, count in lines.items():
             r = pack.read_run(os.path.join(RUNS, name))
             self.assertEqual(len(pack.results_of(r["archive"])[2]), count, name)
@@ -272,7 +280,7 @@ class Judge(Case):
     def test_the_real_runs(self):
         want = {AWS: ["sc-7", "sc-7.5", "ac-4", "si-7", "sr-4", "sr-11"], AKS: ["sc-7", "sc-7.5"]}
         want[GKE] = want[AWS]
-        want[TWICE] = want[VAULT] = want[AWS] + list(LATER)
+        want[TWICE] = want[VAULT] = want[AGENT] = want[AWS] + list(LATER)
         for name, controls in want.items():
             v = self.verdict(os.path.join(RUNS, name))
             self.assertEqual({c: "satisfied" for c in controls}, {c: s["state"] for c, s in v["controls"].items()}, name)
@@ -427,7 +435,14 @@ class Judge(Case):
         self.assertIn("nothing that had to succeed", "; ".join(v["controls"]["sr-4"]["why"]))
 
     def test_a_control_is_judged_only_where_it_is_mapped(self):
-        self.assertEqual(sorted(self.states(os.path.join(RUNS, AKS))), ["sc-7", "sc-7.5"])
+        # Every control is mapped on every cloud now, so the rule is tried on a copy of the mapping with SR-11
+        # taken off Azure. Its lines are in the run all the same, and the run is not judged for it.
+        mapping = copy.deepcopy(MAPPING)
+        next(c for c in mapping["controls"] if c["control"] == "sr-11")["clouds"].remove("aks")
+        everything = sorted(c["control"] for c in MAPPING["controls"])
+        self.assertEqual(sorted(self.states(os.path.join(RUNS, AGENT))), everything)
+        self.assertEqual(sorted(self.states(os.path.join(RUNS, AGENT), mapping)),
+                         [c for c in everything if c != "sr-11"])
 
     def test_a_check_is_looked_for_only_where_it_is_written(self):
         v = self.verdict(os.path.join(RUNS, AWS))
@@ -439,29 +454,38 @@ class Since(Case):
     """A control is asked of a run from the first scheduled run of its cloud that carried its lines, and on."""
 
     ONLY = {g for c in MAPPING["controls"] if c["control"] in LATER for g in c["checks"]}
-    SAID = "Not asked of this run: AC-6 Least Privilege, IA-9 Service Identification and Authentication."
+    SAID = {cloud: "Not asked of this run: " + ", ".join(NAMES[c] for c in early) + "."
+            for cloud, early in BEFORE.items()}
     SINCE = next(c for c in MAPPING["controls"] if c["control"] == "ac-6")["since"]
 
     def test_an_earlier_run_is_not_asked(self):
         # The AWS run of 2026-10-22 and the Google Cloud run of 2026-11-06 are from before the flagship's Vault
-        # checks. Nothing is missing from them, and each pack says which controls its run was not asked for
-        # instead of calling them failures.
+        # checks, and the Azure run of 2026-11-10 is from before Azure ran anything but the boundary. Nothing is
+        # missing from them, and each pack says which controls its run was not asked for instead of calling
+        # them failures.
+        self.assertEqual(self.SAID["aws"],
+                         "Not asked of this run: AC-6 Least Privilege, IA-9 Service Identification and Authentication.")
+        self.assertEqual(self.SAID["aws"], self.SAID["gke"])
+        self.assertTrue(self.SAID["aks"].startswith("Not asked of this run: AC-4 Information Flow Enforcement, SI-7 "))
         for cloud, (early, _) in FIRST.items():
             files = pack.render(MAPPING, os.path.join(RUNS, early))
             v = json.loads(files["verdict.json"])
-            self.assertEqual(v["not_asked"], dict.fromkeys(LATER, self.SINCE[cloud]), cloud)
-            self.assertFalse(set(LATER) & set(v["controls"]), cloud)
+            asked = len(MAPPING["controls"]) - len(BEFORE[cloud])
+            self.assertEqual(v["not_asked"], dict.fromkeys(BEFORE[cloud], self.SINCE[cloud]), cloud)
+            self.assertFalse(set(BEFORE[cloud]) & set(v["controls"]), cloud)
+            self.assertEqual(len(v["controls"]), asked, cloud)
             self.assertEqual({c["state"] for c in v["controls"].values()}, {"satisfied"}, cloud)
             # None of their lines is looked for in it, so none is reported as lacking.
             self.assertFalse(self.ONLY & set(v["checks"]), cloud)
             result = json.loads(files["assessment-results.json"])["assessment-results"]["results"][0]
-            self.assertFalse({f["target"]["target-id"] for f in result["findings"]} & {"ac-6_smt", "ia-9_smt"}, cloud)
-            self.assertIn(self.SAID, result.get("remarks", ""), cloud)
+            self.assertFalse({f["target"]["target-id"] for f in result["findings"]}
+                             & {c + "_smt" for c in BEFORE[cloud]}, cloud)
+            self.assertIn(self.SAID[cloud], result.get("remarks", ""), cloud)
             self.assertIn(f"The first scheduled run on {MAPPING['clouds'][cloud]['title']} that carried the lines "
                           f"was run {self.SINCE[cloud]}, and this run is an earlier one",
                           result.get("remarks", ""), cloud)
-            self.assertIn(self.SAID, files["summary.md"], cloud)
-            self.assertIn("6 of 6 mapped controls satisfied", files["summary.md"], cloud)
+            self.assertIn(self.SAID[cloud], files["summary.md"], cloud)
+            self.assertIn(f"{asked} of {asked} mapped controls satisfied", files["summary.md"], cloud)
 
     def test_the_first_run_and_every_later_one_are_asked(self):
         for cloud, (_, name) in FIRST.items():
@@ -473,8 +497,8 @@ class Since(Case):
             self.assertNotIn("ac-6", asked(first - 1), cloud)
             self.assertIn("ac-6", asked(first), cloud)
             self.assertIn("ac-6", asked(first + 1), cloud)
-            self.assertEqual([c["control"] for c in pack.waiting(MAPPING, cloud, {"id": first - 1})], list(LATER),
-                             cloud)
+            self.assertEqual([c["control"] for c in pack.waiting(MAPPING, cloud, {"id": first - 1})],
+                             list(BEFORE[cloud]), cloud)
             self.assertEqual(pack.waiting(MAPPING, cloud, {"id": first}), [], cloud)
             files = pack.render(MAPPING, os.path.join(RUNS, name))
             self.assertEqual(json.loads(files["verdict.json"])["not_asked"], {}, cloud)
@@ -489,10 +513,37 @@ class Since(Case):
         self.assertEqual([c["control"] for c in pack.waiting(MAPPING, "gke", between)], list(LATER))
         self.assertFalse(set(LATER) & {c["control"] for c in pack.asked(MAPPING, "gke", between)})
         self.assertEqual(pack.waiting(MAPPING, "aws", between), [])
+        # Azure came four days after Google Cloud, and for six controls at once. A run started between those two
+        # is too early for all six on Azure, and asked for all of them on Google Cloud.
+        self.assertLess(self.SINCE["gke"], self.SINCE["aks"])
+        between = {"id": self.SINCE["gke"] + 1}
+        self.assertEqual([c["control"] for c in pack.waiting(MAPPING, "aks", between)], list(BEFORE["aks"]))
+        self.assertEqual([c["control"] for c in pack.asked(MAPPING, "aks", between)], ["sc-7", "sc-7.5"])
+        self.assertEqual(pack.waiting(MAPPING, "gke", between), [])
 
     def test_a_control_with_no_since_is_asked_of_every_run(self):
-        self.assertEqual([c["control"] for c in pack.asked(MAPPING, "aks", {"id": 1})], ["sc-7", "sc-7.5"])
-        self.assertEqual(pack.waiting(MAPPING, "aks", {"id": 1}), [])
+        # The boundary names no first run anywhere, and the four Azure gained name one for Azure alone: on the
+        # other two clouds they are asked of every run, the earliest there could be included.
+        for cloud in MAPPING["clouds"]:
+            asked = [c["control"] for c in pack.asked(MAPPING, cloud, {"id": 1})]
+            self.assertEqual(asked[:2], ["sc-7", "sc-7.5"], cloud)
+            self.assertEqual(asked[2:], [] if cloud == "aks" else list(GAINED), cloud)
+            self.assertEqual([c["control"] for c in pack.waiting(MAPPING, cloud, {"id": 1})], list(BEFORE[cloud]),
+                             cloud)
+        for c in MAPPING["controls"]:
+            if c["control"] in GAINED:
+                self.assertEqual(c["since"], {"aks": self.SINCE["aks"]}, c["control"])
+
+    def test_what_azure_gained_is_not_too_early_once_it_has_run(self):
+        # From Azure's first run with the agent on, a run that lost the lines of one of the four leaves it not
+        # satisfied, as on the clouds that never named a first run for it.
+        d = self.run_dir(AGENT)
+        self.results(d, lambda doc: doc.update(checks=[c for c in doc["checks"] if "gateway" not in c["name"]]))
+        v = self.verdict(d)
+        self.assertEqual(v["not_asked"], {})
+        self.assertEqual(v["controls"]["ac-4"]["state"], "not-satisfied")
+        self.assertEqual({c: v["controls"][c]["state"] for c in ("si-7", "sr-4", "sr-11")},
+                         dict.fromkeys(("si-7", "sr-4", "sr-11"), "satisfied"))
 
     def test_a_later_run_that_lost_the_lines(self):
         # What `since` must never hide: from the first run on, a run with none of a control's lines is a run in
@@ -543,7 +594,7 @@ class Documents(Case):
             self.assertEqual({c["control-id"] + "_smt" for c in reviewed}, want, name)
 
     def test_every_observation_is_a_line_of_the_run(self):
-        for name in (AWS, GKE, AKS, TWICE, VAULT):
+        for name in (AWS, GKE, AKS, TWICE, VAULT, AGENT):
             r = pack.read_run(os.path.join(RUNS, name))
             lines = collections.Counter(c["name"] for c in pack.results_of(r["archive"])[2])
             files = pack.render(MAPPING, os.path.join(RUNS, name))
@@ -591,7 +642,7 @@ class Documents(Case):
         hashes = [h["value"] for res in doc["back-matter"]["resources"] if res["title"].startswith("Crosswalk")
                   for l in res["rlinks"] for h in l.get("hashes", [])]
         self.assertEqual(hashes, ["e631de234a1fac057991773f015c221226940540f5602e1b70a3768eaff5cbd9"])
-        for name in (TWICE, VAULT):
+        for name in (TWICE, VAULT, AGENT):
             later = self.verdict(os.path.join(RUNS, name))["controls"]
             self.assertEqual({c: later[c]["related"]["iso-27001-2022"] for c in LATER},
                              {"ac-6": ["A.5.15", "A.8.2", "A.8.18"], "ia-9": []}, name)
@@ -640,7 +691,8 @@ class Gate(Case):
         self.write(path, text.replace(old, new))
 
     def test_the_real_runs_pass(self):
-        for name, said in ((AWS, "6 of 6"), (GKE, "6 of 6"), (AKS, "2 of 2"), (TWICE, "8 of 8"), (VAULT, "8 of 8")):
+        for name, said in ((AWS, "6 of 6"), (GKE, "6 of 6"), (AKS, "2 of 2"), (TWICE, "8 of 8"), (VAULT, "8 of 8"),
+                           (AGENT, "8 of 8")):
             code, out = self.gate(self.pack(name))
             self.assertEqual(code, 0, out)
             self.assertIn(f": {said} controls satisfied, 0 of ", out)
@@ -997,7 +1049,7 @@ class Plants(Case):
     def test_every_control_has_its_three_plants_in_every_run_asked_for_it(self):
         want = {AWS: ["sc-7", "sc-7.5", "ac-4", "si-7", "sr-4", "sr-11"], AKS: ["sc-7", "sc-7.5"]}
         want[GKE] = want[AWS]
-        want[TWICE] = want[VAULT] = want[AWS] + list(LATER)
+        want[TWICE] = want[VAULT] = want[AGENT] = want[AWS] + list(LATER)
         for name, controls in want.items():
             run = json.loads(self.read(os.path.join(RUNS, name, "run.json")))
             names = plant.every(MAPPING, pack.cloud_of(MAPPING, run), run)
@@ -1028,7 +1080,7 @@ class Plants(Case):
     def test_a_plant_of_the_later_controls_caught(self):
         # The two share a refused login and the login that had to work: a plant that takes either away must leave
         # both not satisfied, and one that breaks a line of one alone, that one alone.
-        for name in (TWICE, VAULT):
+        for name in (TWICE, VAULT, AGENT):
             for p, must in (("failed:ac-6", "ac-6"), ("renamed:records-expired", "ia-9"),
                             ("missing:ac-6", "ac-6, ia-9"), ("renamed:vault-login-server", "ac-6, ia-9")):
                 evidence = self.pack(name, p)

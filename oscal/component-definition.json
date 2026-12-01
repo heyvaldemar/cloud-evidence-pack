@@ -227,6 +227,11 @@
                     "value": "gke"
                   },
                   {
+                    "name": "cloud",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks"
+                  },
+                  {
                     "name": "related-iso-27001-2022",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "A.5.14"
@@ -265,6 +270,11 @@
                     "name": "gate",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "gateway-every-request"
+                  },
+                  {
+                    "name": "since",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks run 44082616399"
                   }
                 ],
                 "remarks": "What this leaves out: The schema holds a domain, not a person: emails to colleagues nobody named are counted, not refused, and nothing reads what a body carries. In a run where the model never writes an outside address, the email gate shows the outcome and not a refusal; the refusal this control rests on here is the way around the gateway.",
@@ -290,6 +300,11 @@
                     "value": "gke"
                   },
                   {
+                    "name": "cloud",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks"
+                  },
+                  {
                     "name": "related-iso-27001-2022",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "none"
@@ -313,6 +328,11 @@
                     "name": "control",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "registry-exact"
+                  },
+                  {
+                    "name": "since",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks run 44082616399"
                   }
                 ],
                 "remarks": "What this leaves out: Checked on the way in. Nothing re-verifies what the registry stores between runs, and the cloud's node image arrives outside the bundle.",
@@ -338,6 +358,11 @@
                     "value": "gke"
                   },
                   {
+                    "name": "cloud",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks"
+                  },
+                  {
                     "name": "related-iso-27001-2022",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "A.5.21"
@@ -356,6 +381,11 @@
                     "name": "control",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "model-signed"
+                  },
+                  {
+                    "name": "since",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks run 44082616399"
                   }
                 ],
                 "remarks": "What this leaves out: Admission checks that the record is there and signed, not that it is true of the source. Where the training data came from is not recorded. Container images get no provenance check here.",
@@ -379,6 +409,11 @@
                     "name": "cloud",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "gke"
+                  },
+                  {
+                    "name": "cloud",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks"
                   },
                   {
                     "name": "related-iso-27001-2022",
@@ -424,6 +459,11 @@
                     "name": "control",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "pods-carried"
+                  },
+                  {
+                    "name": "since",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks run 44082616399"
                   }
                 ],
                 "remarks": "What this leaves out: Checked against a key, with no certificate and no transparency log. Part (b), reporting a counterfeit to anyone, is a process and nothing here does it. The images of the cloud's own node are exempt.",
@@ -447,6 +487,11 @@
                     "name": "cloud",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "gke"
+                  },
+                  {
+                    "name": "cloud",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks"
                   },
                   {
                     "name": "related-iso-27001-2022",
@@ -527,6 +572,11 @@
                     "name": "since",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "gke run 43414580093"
+                  },
+                  {
+                    "name": "since",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks run 44082616399"
                   }
                 ],
                 "remarks": "What this leaves out: The records credential alone. The agent's own two tokens, the Kubernetes API token refused at the gateway and the rights of the person the agent acts for are tried in the flagship's daily runs on kind, not in a cloud run; of the person's rights a cloud run holds the evals' count, which this mapping does not name. Quotas and token budgets at the gateway are per agent, not per person (the flagship's gap 1). Scope is by tool and customer, not by field.",
@@ -550,6 +600,11 @@
                     "name": "cloud",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "gke"
+                  },
+                  {
+                    "name": "cloud",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks"
                   },
                   {
                     "name": "related-iso-27001-2022",
@@ -640,6 +695,11 @@
                     "name": "since",
                     "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
                     "value": "gke run 43414580093"
+                  },
+                  {
+                    "name": "since",
+                    "ns": "https://github.com/heyvaldemar/cloud-evidence-pack/ns",
+                    "value": "aks run 44082616399"
                   }
                 ],
                 "remarks": "What this leaves out: The records service and Vault alone. The gateway's check of the agent's token, and the MCP server's check of it with TokenReview, are tried in the flagship's daily runs on kind, not in a cloud run, and no check sends the MCP server a missing or wrong token. Services are identified; people are not (the flagship's gap 1).",
@@ -684,11 +744,11 @@
       }
     ],
     "metadata": {
-      "last-modified": "2026-11-13T12:10:24+00:00",
+      "last-modified": "2026-12-01T14:35:19+00:00",
       "oscal-version": "1.2.1",
       "remarks": "Made from mapping/controls.yaml by scripts/component.py. A control is here only where the flagship's own page has the row and a scheduled cloud run shows a violation its check refused. It is not a statement that a system meets a framework.",
       "title": "kubernetes-air-gapped-ai-agent on its scheduled cloud runs, mapped to NIST SP 800-53 Rev. 5.2.0",
-      "version": "1.2.0"
+      "version": "1.3.0"
     },
     "uuid": "f1e60162-dd81-501c-8ff7-27974f2b0aa0"
   }
