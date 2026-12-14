@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- compliance-trestle 5.2.2, from 5.2.0. The release of 2026-12-08 refuses external file references in OSCAL documents by default, rejects UNC paths, and keeps the output of the assemble and resolve commands inside the model type's directory. This repository reads its documents with trestle's models (`oscal_read` on local files) and runs `trestle init` and `trestle validate -a` in a workspace made for the run; the `href` values in its documents are `https://` links, names beside the document and `#` references to its own back matter, so none of the three changes touches it. The pin moves so that whoever installs from `requirements.lock` gets the release. pydantic 2.14.4 (pydantic-core 2.50.5) and paramiko 5.1.0 move with it, as trestle 5.2.1 and 5.2.2 pin them.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
