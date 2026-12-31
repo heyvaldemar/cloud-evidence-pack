@@ -1,13 +1,14 @@
 # Every scheduled cloud run, and what became of it
 
-Written 2026-12-30 22:41 UTC from the flagship's own run history. A cloud with no scheduled run in the last 10 days is reported as missing, not as a failure.
+Written 2026-12-31 22:38 UTC from the flagship's own run history. A cloud with no scheduled run in the last 10 days is reported as missing, not as a failure.
 
-## AWS: running: last scheduled run 2026-12-24
+## AWS: running: last scheduled run 2026-12-31
 
-`.github/workflows/aws.yml`. Packs in a row, newest first: 7.
+`.github/workflows/aws.yml`. Packs in a row, newest first: 8.
 
 | Scheduled run | Date | Commit | What became of it | |
 |---|---|---|---|---|
+| [52943064924](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/52943064924) | 2026-12-31 | `9bc896e` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
 | [51554920412](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/51554920412) | 2026-12-24 | `ceeeaea` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
 | [50014648837](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/50014648837) | 2026-12-17 | `9c79736` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
 | [48602312969](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/48602312969) | 2026-12-10 | `5ac6c80` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
