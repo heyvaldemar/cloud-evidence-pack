@@ -1,6 +1,6 @@
 # Every scheduled cloud run, and what became of it
 
-Written 2026-12-31 22:38 UTC from the flagship's own run history. A cloud with no scheduled run in the last 10 days is reported as missing, not as a failure.
+Written 2027-01-01 22:50 UTC from the flagship's own run history. A cloud with no scheduled run in the last 10 days is reported as missing, not as a failure.
 
 ## AWS: running: last scheduled run 2026-12-31
 
@@ -20,12 +20,13 @@ Written 2026-12-31 22:38 UTC from the flagship's own run history. A cloud with n
 | [40845619217](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/40845619217) | 2026-10-29 | `584de51` | run with no pack | the run ended failure |
 | [39744285464](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/39744285464) | 2026-10-22 | `78fdcc6` | not built yet |  |
 
-## Google Cloud: running: last scheduled run 2026-12-25
+## Google Cloud: running: last scheduled run 2027-01-01
 
-`.github/workflows/gke.yml`. Packs in a row, newest first: 8.
+`.github/workflows/gke.yml`. Packs in a row, newest first: 9.
 
 | Scheduled run | Date | Commit | What became of it | |
 |---|---|---|---|---|
+| [53130708568](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/53130708568) | 2027-01-01 | `9bc896e` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
 | [51772297576](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/51772297576) | 2026-12-25 | `df35c45` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
 | [50269248231](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/50269248231) | 2026-12-18 | `9c79736` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
 | [48861351799](https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent/actions/runs/48861351799) | 2026-12-11 | `5ac6c80` | pack | 8 of 8 controls satisfied, by mapping 1.3.0 |
